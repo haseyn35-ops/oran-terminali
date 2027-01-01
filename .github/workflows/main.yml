@@ -1,0 +1,10 @@
+name: Deneme
+on: workflow_dispatch
+jobs:
+  deneme:
+    runs-on: ubuntu-latest
+    steps:
+      - name: iddaa bultenini dene
+        run: |
+          curl -sS --max-time 30 -o cevap.txt -w "Durum kodu: %{http_code}\nBoyut: %{size_download}\n" "https://sportsbookv2.iddaa.com/sportsbook/events?st=1"
+          head -c 500 cevap.txt
