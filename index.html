@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Oran Terminali</title>
+<style>
+:root{color-scheme:light dark;--bg:#f4f4f2;--k:#fff;--y:#1b1b1b;--s:#666}
+@media(prefers-color-scheme:dark){:root{--bg:#121212;--k:#1e1e1e;--y:#eee;--s:#999}}
+body{margin:0 auto;max-width:640px;padding:12px;font:15px system-ui,sans-serif;background:var(--bg);color:var(--y)}
+h1{font-size:20px;margin:0}small{color:var(--s)}
+input,select{font:inherit;padding:10px;border-radius:8px;border:1px solid #8886;background:var(--k);color:var(--y)}
+#ust{display:flex;gap:8px;margin:10px 0}input{flex:1;min-width:0}
+.m{background:var(--k);border-radius:12px;padding:10px;margin-bottom:8px}
+.o{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.o div{flex:1 0 28%;border:1px solid #8884;border-radius:8px;text-align:center;padding:4px}
+.o b{display:block}.d{color:#d33}.u{color:#2a2}
+</style></head><body>
+<h1>Oran Terminali</h1><small id="z">Yükleniyor…</small>
+<div id="ust"><input id="q" placeholder="Takım ara">
+<select id="s"><option value="saat">Saate göre</option><option value="dus">En çok düşen</option><option value="yuk">En çok yükselen</option></select></div>
+<div id="l"></div><button id="daha" hidden>Daha fazla</button>
+<script>
+const $=id=>document.getElementById(id);
+const esc=t=>String(t).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const fark=(m,k)=>(m.son[k]/m.acilis[k]-1)*100;
+let maclar=[],limit=50;
+function ciz(){
+  const q=$('q').value.toLocaleLowerCase('tr'),s=$('s').value,now=Date.now()/1000;
+  const uc=(m,f)=>f(...Object.keys(m.son).map(k=>fark(m,k)));
+  const liste=maclar.filter(m=>m.d>now&&(m.ev+' '+m.dep).toLocaleLowerCase('tr').includes(q))
+   .sort((a,b)=>s=='saat'?a.d-b.d:s=='dus'?uc(a,Math.min)-uc(b,Math.min):uc(b,Math.max)-uc(a,Math.max));
+  $('l').innerHTML=liste.slice(0,limit).map(m=>`<div class="m"><small>${new Date(m.d*1000).toLocaleString('tr-TR',{timeZone:'Europe/Istanbul',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</small><br><strong>${esc(m.ev)} - ${esc(m.dep)}</strong><div class="o">${Object.keys(m.son).sort().map(k=>{
+    const f=fark(m,k),c=f<0?'d':f>0?'u':'';
+    return `<div><small>${esc(k)}</small><b class="${c}">${m.son[k].toFixed(2)}</b><small>${f?'açılış '+m.acilis[k].toFixed(2):'&nbsp;'}</small></div>`}).join('')}</div></div>`).join('')||'<p>Maç bulunamadı.</p>';
+  $('daha').hidden=liste.length<=limit;
+}
+$('q').oninput=$('s').onchange=()=>{limit=50;ciz()};
+$('daha').onclick=()=>{limit+=50;ciz()};
+fetch('veri.json?'+Date.now()).then(r=>r.json()).then(v=>{
+  maclar=Object.values(v.maclar);
+  $('z').textContent='Son güncelleme: '+new Date(v.zaman*1000).toLocaleString('tr-TR',{timeZone:'Europe/Istanbul'});
+  ciz();
+}).catch(()=>$('z').textContent='Veri henüz yok. İlk çalıştırmayı bekleyin.');
+</script></body></html>
